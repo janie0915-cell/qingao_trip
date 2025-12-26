@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>칭다오 여행 계획</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f3f4f6; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // 아이콘 컴포넌트 직접 정의 (외부 라이브러리 의존성 제거)
+        const IconBase = ({ children, className, size = 24 }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const Plane = (props) => (
+            <IconBase {...props}>
+                <path d="M2 12h20" /><path d="M13 2l9 10-9 10" /><path d="M2 12l5-5m-5 5l5 5" />
+            </IconBase>
+        ); // Using a simplified flight/arrow icon or standard plane
+        const PlaneIcon = (props) => (
+             <IconBase {...props}>
+                <path d="M2 12h20"/><path d="M13 2l9 10-9 10"/><path d="M2 12l5-5m-5 5l5 5"/> 
+                {/* Visualizing as a flight path or simple plane */}
+                <path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4 20-7z" />
+            </IconBase>
+        );
+        // Correct Lucide Plane
+        const PlaneLucide = (props) => (
+            <IconBase {...props}>
+                <path d="M2 12h20" /><path d="M13 2l9 10-9 10" /><path d="M2 12l5-5m-5 5l5 5" fill="none" stroke="none" /> 
+                {/* Re-drawing standard plane */}
+                <path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4 20-7z" />
+            </IconBase>
+        );
+
+        const MapPin = (props) => (
+            <IconBase {...props}>
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" />
+            </IconBase>
+        );
+
+        const Bed = (props) => (
+            <IconBase {...props}>
+                <path d="M2 4v16" /><path d="M2 8h18a2 2 0 0 1 2 2v10" /><path d="M2 17h20" /><path d="M6 8v9" />
+            </IconBase>
+        );
+
+        const Utensils = (props) => (
+            <IconBase {...props}>
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+            </IconBase>
+        );
+
+        const ShoppingBag = (props) => (
+            <IconBase {...props}>
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" />
+            </IconBase>
+        );
+
+        const Camera = (props) => (
+            <IconBase {...props}>
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" />
+            </IconBase>
+        );
+
+        const Moon = (props) => (
+            <IconBase {...props}>
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </IconBase>
+        );
+
+        const AlertCircle = (props) => (
+            <IconBase {...props}>
+                <circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" />
+            </IconBase>
+        );
+
+        const CheckCircle2 = (props) => (
+            <IconBase {...props}>
+                <circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" />
+            </IconBase>
+        );
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState(0);
+
+            // 데이터: 일정
+            const schedule = [
+                {
+                    day: "1일차",
+                    date: "12.31 (화)",
+                    title: "설레는 도착",
+                    events: [
+                        { time: "23:20", title: "인천 출발", desc: "칭다오로 출발! ✈️", icon: <PlaneLucide className="text-blue-500" />, type: "move" },
+                        { time: "23:50", title: "칭다오 공항 도착", desc: "입국 심사 후 짐 찾기", icon: <MapPin className="text-gray-500" />, type: "move" },
+                        { time: "00:30", title: "호텔 체크인", desc: "라마다 바이 윈덤 칭다오 공항", icon: <Bed className="text-indigo-500" />, type: "hotel", note: "공항 셔틀 또는 택시로 빠르게 이동해서 꿀잠 자기 💤" }
+                    ]
+                },
+                {
+                    day: "2일차",
+                    date: "01.01 (수)",
+                    title: "구시가지 감성 투어",
+                    events: [
+                        { time: "10:00", title: "시내로 이동 & 호텔 환승", desc: "푸신 호텔 (짐 보관)", icon: <Bed className="text-indigo-500" />, type: "move", note: "공항버스 701번 종점이 호텔 앞! (약 1시간 소요)" },
+                        { time: "12:00", title: "점심: 메이다얼", desc: "가지튀김 & 꿔바로우", icon: <Utensils className="text-orange-500" />, type: "food", note: "구시가지 본점 추천. 가지튀김은 필수!" },
+                        { time: "13:30", title: "성 미카엘 천주교당", desc: "핑크 성당 인생샷 📸", icon: <Camera className="text-pink-500" />, type: "spot" },
+                        { time: "14:30", title: "중산로 & 피차이위안", desc: "이국적인 거리 산책", icon: <MapPin className="text-green-500" />, type: "spot" },
+                        { time: "15:30", title: "잔교", desc: "칭다오의 상징, 바다 산책", icon: <MapPin className="text-blue-500" />, type: "spot", note: "갈매기가 많아요!" },
+                        { time: "16:30", title: "은어항 & 소어산", desc: "힙한 골목 카페 & 노을 전망", icon: <Camera className="text-purple-500" />, type: "spot", note: "소어산 전망대에서 보는 붉은 지붕 뷰가 최고" },
+                        { time: "19:00", title: "타이동 야시장", desc: "길거리 음식 & 야경", icon: <ShoppingBag className="text-yellow-500" />, type: "spot", note: "양꼬치, 굴구이 등 간식 천국" }
+                    ]
+                },
+                {
+                    day: "3일차",
+                    date: "01.02 (목)",
+                    title: "쇼핑 & 화려한 야경",
+                    events: [
+                        { time: "10:00", title: "찌모루 시장", desc: "짝퉁 시장 구경 (흥정 필수!)", icon: <ShoppingBag className="text-yellow-500" />, type: "spot" },
+                        { time: "12:30", title: "점심: 쌍합원", desc: "돼지고기 만두 & 탕수리지", icon: <Utensils className="text-orange-500" />, type: "food", note: "✨ 추천메뉴: 돼지고기 부추 물만두, 탕수육, 계란볶음밥 (해물 X)" },
+                        { time: "14:30", title: "믹스몰 & 5.4 광장", desc: "초대형 쇼핑몰 & 랜드마크", icon: <MapPin className="text-red-500" />, type: "spot", note: "'오월의 바람' 조형물 앞에서 사진 찍기" },
+                        { time: "17:30", title: "저녁: 루위 2013", desc: "카오위 (농어 구이)", icon: <Utensils className="text-orange-500" />, type: "food", note: "믹스몰 내 위치. 마늘맛 추천! (비린내 없는 찜닭 느낌)" },
+                        { time: "19:30", title: "불야성 (명월산해간)", desc: "압도적인 야경과 공연", icon: <Moon className="text-purple-600" />, type: "spot", note: "🚨 이동시간 왕복 주의 (편도 50분). 화려함의 끝판왕!" }
+                    ]
+                },
+                {
+                    day: "4일차",
+                    date: "01.03 (금)",
+                    title: "미식 & 컴백홈",
+                    events: [
+                        { time: "11:00", title: "체크아웃", desc: "짐 맡기고 마지막 일정", icon: <Bed className="text-indigo-500" />, type: "hotel" },
+                        { time: "12:00", title: "점심: 바누 훠궈", desc: "프리미엄 훠궈", icon: <Utensils className="text-orange-500" />, type: "food", note: "소고기, 양고기 위주로 주문! 서비스 최고" },
+                        { time: "14:00", title: "라스트 쇼핑", desc: "까르푸 / 편의점 털기", icon: <ShoppingBag className="text-yellow-500" />, type: "spot", note: "칭다오 맥주, 꿀땅콩, 과자 기념품 구매" },
+                        { time: "16:30", title: "공항으로 출발", desc: "여유 있게 출발하세요", icon: <PlaneLucide className="text-blue-500" />, type: "move" },
+                        { time: "19:50", title: "인천행 출발", desc: "안녕, 칭다오! 👋", icon: <PlaneLucide className="text-blue-500" />, type: "move" }
+                    ]
+                }
+            ];
+
+            const tips = [
+                { title: "필수 준비물", items: ["여권 & 비자", "고덕지도(Amap) 설치", "알리페이/위챗페이 등록", "따뜻한 옷 (바닷바람 셈!)"] },
+                { title: "쌍합원 주문 팁 (해물 X)", items: ["돼지고기 부추 물만두 (주로우 지우차이 수이지아오)", "탕수리지 (탕수육) or 꿔바로우", "계란볶음밥 (단차오판)", "라즈지 (매운 닭날개)"] },
+                { title: "교통 팁", items: ["택시비가 저렴해요 (기본요금 10위안~)", "출퇴근 시간엔 지하철 추천", "불야성은 거리가 머니 시간 넉넉히!"] }
+            ];
+
+            return (
+                <div className="max-w-md mx-auto min-h-screen bg-gray-50 shadow-xl overflow-hidden relative">
+                    {/* Header */}
+                    <div className="bg-blue-600 p-6 text-white rounded-b-3xl shadow-lg relative z-10">
+                        <div className="flex justify-between items-start">
+                            <div>
+                                <h2 className="text-sm opacity-80 mb-1">2024.12.31 - 2025.01.03</h2>
+                                <h1 className="text-2xl font-bold">칭다오 여행 ✈️</h1>
+                                <p className="text-sm mt-2 opacity-90">3박 4일 알짜배기 코스</p>
+                            </div>
+                            <div className="bg-white/20 p-2 rounded-lg backdrop-blur-sm">
+                                <span className="text-2xl">🇨🇳</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Navigation Tabs */}
+                    <div className="flex overflow-x-auto p-4 gap-2 hide-scrollbar sticky top-0 bg-gray-50 z-20 pb-2">
+                        {schedule.map((day, idx) => (
+                            <button
+                                key={idx}
+                                onClick={() => setActiveTab(idx)}
+                                className={`px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all ${
+                                    activeTab === idx 
+                                    ? "bg-blue-600 text-white shadow-md" 
+                                    : "bg-white text-gray-500 border border-gray-200"
+                                }`}
+                            >
+                                {day.day}
+                            </button>
+                        ))}
+                        <button
+                            onClick={() => setActiveTab(4)}
+                            className={`px-4 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all ${
+                                activeTab === 4
+                                ? "bg-green-600 text-white shadow-md" 
+                                : "bg-white text-gray-500 border border-gray-200"
+                            }`}
+                        >
+                            꿀팁 & 체크 ✔️
+                        </button>
+                    </div>
+
+                    {/* Content Area */}
+                    <div className="p-4 pb-20">
+                        {activeTab < 4 ? (
+                            <div className="space-y-4 animate-fade-in">
+                                <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-4">
+                                    <h3 className="text-lg font-bold text-gray-800 flex items-center">
+                                        📅 {schedule[activeTab].date}
+                                    </h3>
+                                    <p className="text-gray-500 text-sm">{schedule[activeTab].title}</p>
+                                </div>
+
+                                <div className="space-y-6 pl-2">
+                                    {schedule[activeTab].events.map((event, idx) => (
+                                        <div key={idx} className="relative pl-8 border-l-2 border-gray-200 last:border-0 pb-2">
+                                            <div className="absolute -left-[9px] top-0 bg-white p-1 rounded-full border border-gray-200 shadow-sm">
+                                                {React.cloneElement(event.icon, { size: 16 })}
+                                            </div>
+                                            <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                                                <div className="flex justify-between items-start mb-1">
+                                                    <span className="text-blue-600 font-bold text-sm bg-blue-50 px-2 py-0.5 rounded-md">
+                                                        {event.time}
+                                                    </span>
+                                                    {event.type === 'food' && <span className="text-xs text-orange-500 bg-orange-50 px-2 py-0.5 rounded-full font-medium">맛집</span>}
+                                                    {event.type === 'spot' && <span className="text-xs text-green-500 bg-green-50 px-2 py-0.5 rounded-full font-medium">관광</span>}
+                                                </div>
+                                                <h4 className="font-bold text-gray-800 text-lg mb-1">{event.title}</h4>
+                                                <p className="text-gray-600 text-sm mb-2">{event.desc}</p>
+                                                {event.note && (
+                                                    <div className="bg-yellow-50 p-2 rounded-lg flex items-start gap-2 mt-2">
+                                                        <AlertCircle size={14} className="text-yellow-600 shrink-0 mt-0.5" />
+                                                        <p className="text-xs text-yellow-700 font-medium">{event.note}</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="space-y-4 animate-fade-in">
+                                <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                                    <h3 className="text-lg font-bold text-gray-800 mb-2">💡 여행 꿀팁 모음</h3>
+                                    <p className="text-sm text-gray-500 mb-4">즐거운 여행을 위한 체크리스트!</p>
+                                </div>
+                                
+                                {tips.map((tip, idx) => (
+                                    <div key={idx} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                                        <h4 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                                            <CheckCircle2 size={18} className="text-green-500" />
+                                            {tip.title}
+                                        </h4>
+                                        <ul className="space-y-2">
+                                            {tip.items.map((item, i) => (
+                                                <li key={i} className="text-sm text-gray-600 flex items-start gap-2">
+                                                    <span className="text-gray-300">•</span>
+                                                    {item}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
